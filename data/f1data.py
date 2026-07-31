@@ -19,7 +19,7 @@ def load_data_driver(driver_name, track_name):
         print(f"Error loading data: {e}")
         return
 
-def get_tracks_season():
+def load_tracks_season():
     try:
         url = "https://api.github.com/repos/TracingInsights/2026/contents"
         headers = {"User-Agent": "Mozilla/5.0"}
@@ -59,5 +59,16 @@ def load_telemetry_by_race_lap(driver_name, track_name, lap):
         print(f"Error loading data: {e}")
         return
 
-def check_data(df):
-    print(df)
+def load_all_drivers_data():
+    try:
+        df_drivers_info = pd.read_json("https://raw.githubusercontent.com/TracingInsights/2026/refs/heads/main/Australian%20Grand%20Prix/Practice%202/drivers.json")
+
+        if df_drivers_info is None or df_drivers_info.empty:
+            print(f"Informação de pilotos não encontrada.")
+            return
+
+        df_drivers_info = pd.DataFrame(df_drivers_info["drivers"].to_dict())
+
+        return df_drivers_info
+    except Exception as e:
+        print(f"Error loading data: {e}")

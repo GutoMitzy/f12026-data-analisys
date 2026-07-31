@@ -2,13 +2,9 @@ from resources.driver_colors import driver_colors
 from resources.compound_colors import compound_colors
 
 import matplotlib.pyplot as plt
-from matplotlib.widgets import Slider
 import seaborn as sns
-import plotly.express as px
 import pandas as pd
-import numpy as np
-
-import streamlit as sl
+import plotly.express as px
 
 def clear_none(df, col):
     df[col] = pd.to_numeric(df[col], errors="coerce")
@@ -245,3 +241,47 @@ def telemetry_race_lap(df, track_name, telemetry_metrics):
         return fig
     except Exception as e:
         print(f"Error generating chart: {e}")
+
+def globe_map(tracks):
+    try:
+        tracks = tracks.copy()
+        tracks["order"] = [str(i + 1) for i in range(len(tracks))]
+
+        fig = px.line_geo(
+            tracks,
+            locations="country",
+            projection="orthographic",
+            markers=True,
+            hover_name="tracks",
+            text="order"
+        )
+
+        fig.update_geos(
+            showcoastlines=True, coastlinecolor="#444444",
+            showland=True, landcolor="#1e222a",
+            showocean=True, oceancolor="#0b0e14",
+            showcountries=True, countrycolor="#333333",
+            bgcolor="#0b0e14",
+            domain=dict(x=[0, 0.7], y=[0, 1])
+        )
+
+        fig.update_layout(
+            width=100,
+            height=350,
+            paper_bgcolor="#0b0e14",
+            plot_bgcolor="#0b0e14",
+            margin=dict(l=0, r=0, t=10, b=10, pad=0),    
+            font=dict(color="#ffffff")
+        )
+
+        fig.update_traces(
+            line=dict(width=2, color="#FF1801"),
+            marker=dict(size=10, color="#FFFFFF"),
+            textposition="top center",
+            textfont=dict(color="#FFFFFF", size=11)
+        )
+
+        return fig
+    except Exception as e:
+        print(f"Error generating chart: {e}")
+        return
