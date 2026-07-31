@@ -1,4 +1,3 @@
-from data.f1data import load_data_driver, load_data_track, check_data
 from resources.driver_colors import driver_colors
 from resources.compound_colors import compound_colors
 
@@ -9,62 +8,92 @@ import plotly.express as px
 import pandas as pd
 import numpy as np
 
+import streamlit as sl
+
+def clear_none(df, col):
+    df[col] = pd.to_numeric(df[col], errors="coerce")
+    df = df.dropna(subset=[col]).copy()
+    df[col] = df[col].astype(int)
+    return df
+
 def race_pace_analysis_track(df, track_name):
     try:
         df_filtered = df.copy()
         df_filtered['time'] = pd.to_numeric(df_filtered['time'], errors='coerce')
         df_filtered = df_filtered.dropna(subset=['time', 'drv', 'compound'])
 
+        q1 = df_filtered['time'].quantile(0.25)
+        q3 = df_filtered['time'].quantile(0.75)
+        iqr = q3 - q1
+        
+        lower_bound = q1 - 1.5 * iqr
+        upper_bound = q3 + 2.5 * iqr
+
+        df_filtered = df_filtered[
+            (df_filtered['time'] >= lower_bound) & 
+            (df_filtered['time'] <= upper_bound)
+        ]
+
+        if df_filtered.empty:
+            return None
+
         plt.style.use("dark_background")
-        fig, ax = plt.subplots(figsize=(15, 10))
+        fig, ax = plt.subplots(figsize=(14, 7))
         
         fig.patch.set_facecolor("#1e1e1e")
         ax.set_facecolor("#1e1e1e")
 
         sns.violinplot(
-            df_filtered,
+            data=df_filtered,
             x='drv',
             y="time",
             hue="drv",
-            width=0.5,
+            width=0.7,
             inner=None,
             density_norm="area",
-            cut=2,
+            cut=1,
             palette=driver_colors,
-            legend=False
+            legend=False,
+            alpha=0.4,
+            linewidth=1.2,
         )
             
-        sns.swarmplot(
-            df_filtered,
+        sns.stripplot(
+            data=df_filtered,
             x='drv',
             y='time',
             hue="compound",
             palette=compound_colors,
             hue_order=["SOFT", "MEDIUM", "HARD", "INTERMEDIATE", "WET"],
-            linewidth=0,
-            size=3.5,
+            size=5.0,
+            linewidth=0.5,
+            edgecolor="#1e1e1e",
         )
 
         ax.set_xlabel(None)
-        ax.set_ylabel("Tempo de Volta (s)")
-        ax.tick_params(colors="#ffffff", which='both')
+        ax.set_ylabel("Tempo de Volta (s)", fontsize=10, color="#ffffff")
+        ax.tick_params(colors="#ffffff", which='both', labelsize=9)
 
-        auto_bottom, auto_top = ax.get_ylim()
-        padding = 20
-        ax.set_ylim(bottom=auto_bottom - padding, top=auto_top + padding)
+        min_y = df_filtered['time'].min()
+        max_y = df_filtered['time'].max()
+        ax.set_ylim(bottom=min_y - 2.0, top=max_y + 2.0)
 
-        plt.title(f"{track_name} Grand Prix - Distribuição de Tempo de Volta")
+        ax.set_title(f"{track_name} Grand Prix - Distribuição de Tempo de Volta", color="#ffffff", fontsize=12, pad=15)
         sns.despine(left=True, bottom=True)
 
+        ax.legend(title="Compound", bbox_to_anchor=(1.01, 1), loc="upper left", frameon=True)
+
         plt.tight_layout()
-        plt.show()
+        return fig
     except Exception as e:
-        print(f"Error loading data: {e}")
+        print(f"Error generating race pace chart: {e}")
+        return None
 
 
 def race_positions(df, track_name):
     try:
         df = clear_none(df, "pos")
+        fig, ax = plt.subplots(figsize=(6, 4.5))
 
         team_count = {}
 
@@ -89,41 +118,24 @@ def race_positions(df, track_name):
         plt.ylabel("Posição")
         plt.title(f"Evolução das posições - {track_name} Grand Prix")
         plt.grid(alpha=0.3)
-        plt.legend(ncol=2, fontsize=8)
+        handles, labels = ax.get_legend_handles_labels()
+        by_label = dict(zip(labels, handles))
+        
+        ordered_handles = []
+        ordered_labels = []
+
+        for driver in driver_colors.keys():
+            if driver in by_label:
+                ordered_labels.append(driver)
+                ordered_handles.append(by_label[driver])
+
+        ax.legend(ordered_handles, ordered_labels, ncol=2, fontsize=8)
 
         plt.tight_layout()
-        plt.show()
-
+        return fig
     except Exception as e:
         print(f"Error loading data: {e}")
         return
-
-def clear_none(df, col):
-    df[col] = pd.to_numeric(df[col], errors="coerce")
-    df = df.dropna(subset=[col]).copy()
-    df[col] = df[col].astype(int)
-    return df
-
-def correlation_wTT_time(df, driver_name, track_name):
-    try:
-        df_filtered = df[df["drv"] == driver_name].copy()
-        df_filtered = clear_none(df_filtered, "time")
-
-        columns = ["wTT", "time"]
-        correlacao = df_filtered[columns].corr()
-            
-        sns.heatmap(
-            correlacao,
-            annot=True,
-            cmap="coolwarm",
-            fmt=".2f"
-        )
-        
-        plt.title(f"Temperatura da Pista vs Tempo de Volta - {driver_name} - {track_name} Grand Prix")
-        plt.tight_layout()
-        plt.show()
-    except Exception as e:
-        print(f"Error calculating correlation: {e}")
 
 def strategy_map(df, track_name):
     columns = ['drv', 'stint', 'compound', 'lap']
@@ -136,7 +148,7 @@ def strategy_map(df, track_name):
     stints = stints.count().reset_index()
     stints = stints.rename(columns={"lap":"stintlength"})
 
-    fig, ax = plt.subplots(figsize=(5, 10))
+    fig, ax = plt.subplots(figsize=(6, 4.5))
     for driver in drivers["drv"]:
         driver_stints = stints.loc[stints["drv"] == driver]
         previous_stint_end = 0
@@ -150,7 +162,8 @@ def strategy_map(df, track_name):
                 left=previous_stint_end,
                 color=compound_color,
                 edgecolor="black",
-                fill=True
+                fill=True,
+                height=0.6
             )
 
             previous_stint_end += row["stintlength"]
@@ -159,19 +172,76 @@ def strategy_map(df, track_name):
     ax.spines['top'].set_visible(False)
     ax.spines['right'].set_visible(False)
     ax.spines['left'].set_visible(False)
+    ax.grid(visible=False)
     plt.title(f"Estratégias de Pit Stop - {track_name} Grand Prix")
     plt.xlabel("Número da Volta")
     plt.tight_layout()
-    plt.show()
+    return fig
 
-def dashboard_config(driver_name, track_name):
-    df_track = load_data_track(track_name)
-    df_driver = load_data_driver(driver_name, track_name)
+#weather_metrics = ["wTT", "wAT", "wH", "wP", "wWD", "wWS"]
+def weather_time(df, metric_col, track_name):
+    try:
+        sns.set_theme(style="darkgrid")
+        df_track = df.copy()
+        df_track[metric_col] = pd.to_numeric(df_track[metric_col], errors="coerce")
 
-    #race_analysis_driver(df_driver, "NOR", "Australian")
-    race_pace_analysis_track(df_track, "Australian")
-    #race_positions(df_track, "Australian")
-    #correlation_wTT_time(df_track, driver_name, track_name)
-    #strategy_map(df_track, track_name)
+        df_track["lap"] = pd.to_numeric(df_track["lap"], errors="coerce")
+        df_weather = df_track.groupby("lap")[metric_col].mean().reset_index()
 
-dashboard_config("NOR", "British")
+        fig, ax = plt.subplots(figsize=(3.5, 2.5))
+
+        sns.lineplot(
+            data=df_weather,
+            x="lap",
+            y=metric_col,
+            ax=ax,
+            linewidth=2.0,
+        )
+
+        metric_names = {
+            "wTT": "Track Temperature",
+            "wAT": "Air Temperature",
+            "wH": "Humidity",
+            "wP": "Pressure",
+            "wWD": "Wind Direction",
+            "wWS": "Wind Speed"
+        }
+
+        ax.set_title(f"{metric_names.get(metric_col)} - {track_name} GP", fontsize=9, pad=6)
+        ax.set_xlabel("Volta", fontsize=7)
+        ax.set_ylabel(metric_names.get(metric_col), fontsize=7)
+        ax.tick_params(labelsize=7)
+
+        plt.tight_layout()
+        return fig
+    except Exception as e:
+        print(f"Error generating chart for {metric_col}: {e}")
+        return None
+
+
+def telemetry_race_lap(df, track_name, telemetry_metrics):
+    try:
+        sns.set_theme(style="darkgrid")
+
+        df_telemetry = df.copy()
+        df_telemetry[telemetry_metrics] = pd.to_numeric(df_telemetry[telemetry_metrics], errors="coerce")
+        df_telemetry["time"] = pd.to_numeric(df_telemetry["time"], errors="coerce")
+
+        fig, ax = plt.subplots(figsize=(9, 2.5))
+
+        sns.lineplot(
+            data=df_telemetry,
+            x="time",
+            y=telemetry_metrics,
+            ax=ax,
+            linewidth=2.0,
+        )
+
+        ax.set_title(f"{telemetry_metrics} Telemetry- {track_name} GP", fontsize=9, pad=6)
+        ax.set_xlabel("Tempo de Volta", fontsize=7)
+        ax.tick_params(labelsize=7)
+
+        plt.tight_layout()
+        return fig
+    except Exception as e:
+        print(f"Error generating chart: {e}")
