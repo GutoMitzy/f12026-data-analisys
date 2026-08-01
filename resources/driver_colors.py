@@ -28,18 +28,18 @@ driver_colors = {
     "STR": "#006F62",
 
     # Haas
-    "OCO": "#B6BABD",
-    "BEA": "#B6BABD",
+    "OCO": "#E6514A",
+    "BEA": "#E6514A",
 
     # Alpine
     "GAS": "#FF87BC",
     "COL": "#FF87BC",
 
     # Audi
-    "HUL": "#00E701",
-    "BOR": "#00E701",
+    "HUL": "#5D5756",
+    "BOR": "#5D5756",
 
     # Cadillac
-    "PER": "#030404",
-    "BOT": "#030404",
+    "PER": "#FFFFFF",
+    "BOT": "#FFFFFF",
 }
