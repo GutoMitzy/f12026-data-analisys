@@ -223,11 +223,6 @@ def load_url_cars_image(constructor_name):
     return url
 
 @st.cache_data(ttl=3600)
-def load_constructor_image(constructor_name):
-    constructor_name = constructor_name.lower().replace(" ", "")
-
-
-@st.cache_data(ttl=3600)
 def load_url_driver_image(driver_firstname, driver_lastname, constructor_name):
     #Handle special case for Kimi Antonelli
     if(driver_firstname == 'Kimi'):
@@ -242,3 +237,26 @@ def load_url_driver_image(driver_firstname, driver_lastname, constructor_name):
     url = f"https://media.formula1.com/image/upload/c_lfill,w_440/q_auto/v1740000001/common/f1/2026/{constructor_name}/{driver_name}01/2026{constructor_name}{driver_name}01right.webp"
 
     return url
+
+def load_drivers_career_stats():
+    try:
+        df_career_stats = pd.read_csv("https://raw.githubusercontent.com/toUpperCase78/formula1-datasets/refs/heads/master/Formula1_2025Season_Drivers.csv")
+        
+        if df_career_stats.empty or df_career_stats is None:
+            print("Informação de carreira de pilotos não encontrada.")
+            return pd.DataFrame()
+
+        return df_career_stats
+    except Exception as e:
+        print(f"Error loading drivers career data: {e}")
+        return pd.DataFrame()
+
+def load_constructors_logo(constructors_name):
+    constructors_name = constructors_name.lower().replace(" ", "")
+    url = f"https://media.formula1.com/image/upload/c_lfill,h_64/q_auto/v1740000001/common/f1/2026/{constructors_name}/2026{constructors_name}logo.webp"
+
+    if constructors_name=="astonmartin" or "mercedes":
+        url = f"https://media.formula1.com/image/upload/c_lfill,h_64/q_auto/v1740000001/common/f1/2026/{constructors_name}/2026{constructors_name}logowhite.webp"
+
+    return url
+    
