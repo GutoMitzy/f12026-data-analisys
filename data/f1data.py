@@ -113,6 +113,9 @@ def load_tracks_season():
         tracks["abreviation"] = tracks["tracks"].map(lambda x: country_codes.get(x, {}).get("abr", "N/A"))
         tracks["country"] = tracks["tracks"].map(lambda x: country_codes.get(x, {}).get("country", x))
         tracks["order"] = tracks["tracks"].map(lambda x: country_codes.get(x, {}).get("order", x))
+        tracks["lat"] = tracks["tracks"].map(lambda x: country_codes.get(x, {}).get("lat", None))
+        tracks["lon"] = tracks["tracks"].map(lambda x: country_codes.get(x, {}).get("lon", None))
+
         tracks = tracks.sort_values(by="order").reset_index(drop=True)
 
         all_urls = load_all_urls("https://api.github.com/repos/toUpperCase78/formula1-datasets/contents/F1%20Race%20Tracks")
@@ -152,7 +155,7 @@ def load_all_drivers_data():
             print("Informação de pilotos não encontrada.")
             return pd.DataFrame()
 
-        df_drivers_info = pd.DataFrame(df_drivers_info["drivers"].to_dict())
+        df_drivers_info = pd.DataFrame(df_drivers_info["drivers"].to_list())
 
         return df_drivers_info
     except Exception as e:
@@ -211,3 +214,31 @@ def load_constructors_data():
     except Exception as e:
         print(f"Error loading constructors data: {e}")
         return pd.DataFrame()
+
+@st.cache_data(ttl=3600)
+def load_url_cars_image(constructor_name):
+    constructor_name = constructor_name.lower().replace(" ", "")
+    url = f"https://media.formula1.com/image/upload/c_lfill,h_224/q_auto/d_common:f1:2026:fallback:car:2026fallbackcarright.webp/v1740000001/common/f1/2026/{constructor_name}/2026{constructor_name}carright.webp"
+
+    return url
+
+@st.cache_data(ttl=3600)
+def load_constructor_image(constructor_name):
+    constructor_name = constructor_name.lower().replace(" ", "")
+
+
+@st.cache_data(ttl=3600)
+def load_url_driver_image(driver_firstname, driver_lastname, constructor_name):
+    #Handle special case for Kimi Antonelli
+    if(driver_firstname == 'Kimi'):
+        driver_firstname = 'Andrea'
+
+    fname_code = str(driver_firstname).strip().lower()[:3]
+    lname_code = str(driver_lastname).strip().lower()[:3]
+    driver_name = f"{fname_code}{lname_code}"
+
+    constructor_name = constructor_name.lower().replace(" ", "")
+
+    url = f"https://media.formula1.com/image/upload/c_lfill,w_440/q_auto/v1740000001/common/f1/2026/{constructor_name}/{driver_name}01/2026{constructor_name}{driver_name}01right.webp"
+
+    return url

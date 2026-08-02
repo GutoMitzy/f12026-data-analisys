@@ -1,11 +1,8 @@
-from data.f1data import load_all_drivers_data, load_tracks_season, show_rate_limit_sidebar, load_constructors_data
+from data.f1data import load_all_drivers_data, load_tracks_season, show_rate_limit_sidebar, load_constructors_data, load_url_cars_image, load_url_driver_image
 from setup import globe_map, track_map_image
-from resources.constructors_colors import constructors_colors
+from Home import deploy_credits
 
 import streamlit as st
-import pandas as pd
-
-import plotly.express as px
 
 st.set_page_config(
     page_title="Tracks, Teams, Drivers",
@@ -34,12 +31,14 @@ def dashboard_setup():
 def select_constructor(constructor):
     st.session_state.constructor_selected = constructor
 
+import streamlit as st
+
 def dashboard_deploy():
     st.sidebar.title("🔍 Search & Filters")
-
     data = dashboard_setup()
 
     show_rate_limit_sidebar()
+    deploy_credits()
 
     if data is None:
         return
@@ -49,7 +48,7 @@ def dashboard_deploy():
     st.markdown("---")
     st.subheader("Current Global Track Map for 2026 season")
 
-    col_globe, col_track_info = st.columns([1,2])
+    col_globe, col_track_info = st.columns([1, 2])
     with col_globe:
         if data["g1"] is None:
             st.warning("Não foi possível gerar o mapa global.")
@@ -77,25 +76,75 @@ def dashboard_deploy():
             st.error("Erro ao carregar imagem.")
 
     st.markdown("---")
-    #deploy teams information
     st.subheader("Previous Grid Teams Information (2026 not deployed yet)")
 
-    col_constructors, col_constructor_info = st.columns([1,3])
-    constructor_selected = ""
-
+    col_constructors, col_constructor_info = st.columns([1, 3])
     with col_constructors:
+        st.markdown("### Constructors")
+        st.markdown("---")
+        
         if "constructor_selected" not in st.session_state:
-            st.session_state.constructor_selected = data["constructors"].iloc[0] if not data["constructors"].empty else ""
+            st.session_state.constructor_selected = (
+                data["constructors"].iloc[0] if not data["constructors"].empty else None
+            )
 
         for constructor in data["constructors"].values:
-            st.button(f" {constructor[0]} ", key=f"btn_{constructor[0]}", width=200, icon_position="left", on_click=select_constructor, args=(constructor,))
+            st.button(
+                f" {constructor[0]} ",
+                key=f"btn_{constructor[0]}",
+                width=200,
+                icon_position="left",
+                on_click=select_constructor,
+                args=(constructor,)
+            )
 
     with col_constructor_info:
         constructor_selected = st.session_state.get("constructor_selected")
-        st.markdown(f"### {constructor_selected[1]}")
+        
+        if constructor_selected is None or (isinstance(constructor_selected, str) and not constructor_selected):
+            st.info("Nenhuma equipe selecionada.")
+            return
+
+        selected_id = constructor_selected[0]
+        selected_name = constructor_selected[1]
+
+        st.markdown(f"### {selected_name}")
         st.markdown("---")
 
-        for i, column in enumerate(data["constructors"].columns[2:]):
-            st.markdown(f"**{column}**: {constructor_selected[2:][i]}")
+        col_data, col_image = st.columns([1, 2])
+        
+        with col_data:
+            for i, column in enumerate(data["constructors"].columns[2:]):
+                st.markdown(f"**{column}**: {constructor_selected[2 + i]}")
+
+        with col_image:
+            st.image(load_url_cars_image(selected_id), width="stretch")
+            clean_selected_name = str(selected_name).strip().lower()
+
+            team_drivers = [
+                driver for driver in data["df_drivers_info"].values 
+                if clean_selected_name in str(driver[1]).strip().lower() 
+                or str(driver[1]).strip().lower() in clean_selected_name
+            ]
+
+            if team_drivers:
+                col_driver1, col_driver2 = st.columns(2)
+                with col_driver1:
+                    driver1 = team_drivers[0]
+                    name1 = f"{driver1[3]} {driver1[4]}"
+                        
+                    st.image(load_url_driver_image(driver1[3], driver1[4], selected_id), width=120)
+                    st.markdown(name1)
+
+                if len(team_drivers) > 1:
+                    with col_driver2:
+                        driver2 = team_drivers[1]
+                        name2 = f"{driver2[3]} {driver2[4]}"
+                                
+                        st.image(load_url_driver_image(driver2[3], driver2[4], selected_id), width=120)
+                        st.markdown(name2)
+            else:
+                st.warning(f"Nenhum piloto encontrado para a equipe '{selected_name}'.")
+
 
 dashboard_deploy()

@@ -314,12 +314,13 @@ def telemetry_race_lap(df, track_name, telemetry_metrics):
 
 def globe_map(tracks):
     try:
-        if tracks is None or tracks.empty or "abreviation" not in tracks.columns:
+        if tracks is None or tracks.empty:
             return None
-
+    
         fig = px.line_geo(
             tracks,
-            locations="abreviation",
+            lat="lat",
+            lon="lon",
             projection="orthographic",
             markers=True,
             hover_name="country",

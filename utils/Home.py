@@ -8,6 +8,14 @@ st.set_page_config(
     layout="wide",
 )
 
+def deploy_credits():
+    message = '''Nota Legal & Créditos:
+        Este é um projeto conceitual sem fins lucrativos, desenvolvido exclusivamente para fins pessoais e educacionais. 
+        As imagens utilizadas são de propriedade intelectual da Formula One World Championship Limited e das suas respectivas equipes. 
+        Não há intenção de infringir direitos autorais.'''
+
+    st.sidebar.info(message)
+
 
 def deploy_weather_grid(df_track, track_name):
     st.subheader(f"🌡️ Condições Climáticas da Pista - {track_name} GP")
@@ -100,6 +108,7 @@ def dashboard_deploy():
     data = dashboard_setup()
 
     show_rate_limit_sidebar()
+    deploy_credits()
 
     if data is None:
         return
